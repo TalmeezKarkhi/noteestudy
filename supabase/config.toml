@@ -1,0 +1,3 @@
+[functions.generate-summary]
+verify_jwt = true
+entrypoint = "./functions/generate-summary/index.ts"
