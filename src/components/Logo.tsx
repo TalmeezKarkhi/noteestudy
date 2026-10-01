@@ -17,7 +17,7 @@ export function Logo({ variant = "full", className = "", symbolClassName = "", t
   return (
     <div className={`inline-flex items-center gap-2 ${className}`}>
       <LogoSymbol className={symbolClassName} />
-      <span className={`font-heading font-600 text-charcoal tracking-tight ${textClassName}`}>
+      <span className={`font-heading font-600 text-charcoal dark:text-ivory tracking-tight ${textClassName}`}>
         Notee
       </span>
     </div>

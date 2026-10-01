@@ -49,16 +49,6 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
     }
   }, [settings.dark_mode]);
 
-  // Apply larger text class to <html>
-  useEffect(() => {
-    const root = document.documentElement;
-    if (settings.larger_text) {
-      root.classList.add("larger-text");
-    } else {
-      root.classList.remove("larger-text");
-    }
-  }, [settings.larger_text]);
-
   const updateSettings = useCallback(
     async (updates: Partial<UserSettings>) => {
       if (!user) return { error: "Not authenticated" };

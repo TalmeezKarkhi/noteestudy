@@ -1,5 +1,5 @@
 import { useState, useRef } from "react";
-import { Moon, Type, Bell, Globe, ChevronLeft, Loader2, Check, AlertCircle, Camera } from "lucide-react";
+import { Moon, ChevronLeft, Loader2, Check, AlertCircle, Camera } from "lucide-react";
 import { useSettings } from "@/context/SettingsContext";
 import { useAuth } from "@/context/AuthContext";
 import { supabase } from "@/lib/supabase";
@@ -7,8 +7,6 @@ import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { Modal } from "@/components/Modal";
 import { toast } from "@/components/Toast";
 import { CLASS_LEVELS } from "@/types";
-
-const LANGUAGES = ["English", "Hindi", "Arabic", "French", "Spanish", "German"];
 
 interface SettingsPageProps {
   onBack: () => void;
@@ -88,7 +86,7 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
     }
   };
 
-  const handleToggle = async (key: "dark_mode" | "larger_text" | "notifications", value: boolean) => {
+  const handleToggle = async (key: "dark_mode", value: boolean) => {
     const { error } = await updateSettings({ [key]: !value });
     if (error) {
       toast("Couldn't save setting. Please try again.", "error");
@@ -174,54 +172,6 @@ export function SettingsPage({ onBack }: SettingsPageProps) {
           onChange={() => handleToggle("dark_mode", settings.dark_mode)}
           saveState={saveState}
         />
-        <SettingToggle
-          icon={Type}
-          title="Larger text"
-          description="Increase font size for easier reading."
-          value={settings.larger_text}
-          onChange={() => handleToggle("larger_text", settings.larger_text)}
-          saveState={saveState}
-        />
-      </SettingsSection>
-
-      {/* Notifications Section */}
-      <SettingsSection title="Notifications">
-        <SettingToggle
-          icon={Bell}
-          title="Study reminders"
-          description="Get reminded about your study notes."
-          value={settings.notifications}
-          onChange={() => handleToggle("notifications", settings.notifications)}
-          saveState={saveState}
-        />
-      </SettingsSection>
-
-      {/* Language Section */}
-      <SettingsSection title="Language">
-        <div className="px-4 py-3 rounded-xl bg-white border border-charcoal/5">
-          <div className="flex items-center gap-3 mb-3">
-            <Globe className="w-4 h-4 text-charcoal-muted flex-shrink-0" />
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-body font-500 text-charcoal">Language</p>
-              <p className="text-xs text-charcoal-muted font-body">Choose your preferred language</p>
-            </div>
-          </div>
-          <div className="flex flex-wrap gap-2">
-            {LANGUAGES.map((lang) => (
-              <button
-                key={lang}
-                onClick={() => updateSettings({ language: lang })}
-                className={`px-3 py-1.5 rounded-full font-body text-sm border transition-all ${
-                  settings.language === lang
-                    ? "border-purple bg-purple-lighter text-purple font-500"
-                    : "border-charcoal/10 bg-white text-charcoal hover:border-purple/20"
-                }`}
-              >
-                {lang}
-              </button>
-            ))}
-          </div>
-        </div>
       </SettingsSection>
 
       {/* Security Section */}

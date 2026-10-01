@@ -3,7 +3,7 @@ import { BookOpen, Heart, Clock, ChevronRight, Sparkles } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useSubjects, useNotes, useNoteCounts } from "@/hooks/useData";
 import { SubjectCard } from "@/components/SubjectCard";
-import { NoteCard } from "@/components/NoteCard";
+import { PinnedNoteCard } from "@/components/NoteCard";
 import { EmptyState } from "@/components/EmptyState";
 import { LoadingState } from "@/components/LoadingState";
 import { getGreeting } from "@/lib/utils";
@@ -38,9 +38,6 @@ export function Dashboard({ onNavigate, onSubjectClick, onNoteClick, onAddSubjec
     const favs = notes.filter((n) => n.is_favourite);
     setFavouriteNotes(favs);
   }, [notes]);
-
-  const recentNotes = notes.slice(0, 4);
-  const topFavourites = favouriteNotes.slice(0, 2);
 
   if (subjectsLoading) {
     return <LoadingState message="Loading your study space..." />;
@@ -95,44 +92,15 @@ export function Dashboard({ onNavigate, onSubjectClick, onNoteClick, onAddSubjec
         )}
       </section>
 
-      {/* Favourites */}
-      {topFavourites.length > 0 && (
-        <section className="mb-8">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="font-heading font-600 text-lg text-charcoal flex items-center gap-2">
-              <Heart className="w-5 h-5 text-purple" /> Favourites
-            </h2>
-            <button
-              onClick={() => onNavigate("favourites")}
-              className="text-sm text-purple font-body font-500 hover:text-purple-dark transition-colors flex items-center gap-0.5"
-            >
-              View all <ChevronRight className="w-4 h-4" />
-            </button>
-          </div>
-          <div className="columns-1 sm:columns-2 gap-3 space-y-3">
-            {topFavourites.map((note, i) => (
-              <div key={note.id} className="break-inside-avoid">
-                <NoteCard
-                  note={note}
-                  index={i}
-                  onClick={() => onNoteClick(note)}
-                  onToggleFavourite={() => toggleFavourite(note.id)}
-                />
-              </div>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Recent Notes */}
+      {/* Pinned Notes — playful scattered pinboard */}
       <section>
         <div className="flex items-center justify-between mb-4">
           <h2 className="font-heading font-600 text-lg text-charcoal flex items-center gap-2">
-            <Clock className="w-5 h-5 text-purple" /> Recent Notes
+            <Heart className="w-5 h-5 text-purple" /> Your Notes
           </h2>
         </div>
 
-        {recentNotes.length === 0 ? (
+        {notes.length === 0 ? (
           <div className="paper-margin text-center py-8">
             <Sparkles className="w-8 h-8 text-purple-light mx-auto mb-3" />
             <h3 className="font-heading font-600 text-base text-charcoal mb-1">No study notes yet.</h3>
@@ -141,17 +109,26 @@ export function Dashboard({ onNavigate, onSubjectClick, onNoteClick, onAddSubjec
             </p>
           </div>
         ) : (
-          <div className="columns-1 sm:columns-2 gap-3 space-y-3">
-            {recentNotes.map((note, i) => (
-              <div key={note.id} className="break-inside-avoid">
-                <NoteCard
-                  note={note}
-                  index={i}
-                  onClick={() => onNoteClick(note)}
-                  onToggleFavourite={() => toggleFavourite(note.id)}
-                />
+          <div className="relative">
+            {/* Pinboard background */}
+            <div className="relative min-h-[400px] p-2 sm:p-4 rounded-2xl bg-ivory-dark/30 border border-charcoal/5">
+              <div className="flex flex-wrap gap-4 sm:gap-6 justify-center sm:justify-start">
+                {notes.map((note, i) => (
+                  <div
+                    key={note.id}
+                    className="animate-fade-in"
+                    style={{ animationDelay: `${i * 80}ms` }}
+                  >
+                    <PinnedNoteCard
+                      note={note}
+                      index={i}
+                      onClick={() => onNoteClick(note)}
+                      onToggleFavourite={() => toggleFavourite(note.id)}
+                    />
+                  </div>
+                ))}
               </div>
-            ))}
+            </div>
           </div>
         )}
       </section>

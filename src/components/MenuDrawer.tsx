@@ -1,9 +1,9 @@
-import { Home, BookOpen, Heart, User, Settings, LogOut, X } from "lucide-react";
+import { BookOpen, Heart, User, Settings, LogOut, X } from "lucide-react";
 import { Logo } from "@/components/Logo";
 import { ProfileAvatar } from "@/components/ProfileAvatar";
 import { useAuth } from "@/context/AuthContext";
 
-export type NavPage = "home" | "subjects" | "favourites" | "profile" | "settings";
+export type NavPage = "subjects" | "favourites" | "profile" | "settings";
 
 interface MenuDrawerProps {
   isOpen: boolean;
@@ -17,11 +17,10 @@ export function MenuDrawer({ isOpen, onClose, onNavigate, onSignOut }: MenuDrawe
 
   if (!isOpen) return null;
 
-  const items: { page: NavPage; icon: typeof Home; label: string }[] = [
-    { page: "home", icon: Home, label: "Home" },
+  const items: { page: NavPage; icon: typeof BookOpen; label: string }[] = [
+    { page: "profile", icon: User, label: "Profile" },
     { page: "subjects", icon: BookOpen, label: "Subjects" },
     { page: "favourites", icon: Heart, label: "Favourites" },
-    { page: "profile", icon: User, label: "Profile" },
     { page: "settings", icon: Settings, label: "Settings" },
   ];
 

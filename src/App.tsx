@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect, useRef } from "react";
 import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { SettingsProvider } from "@/context/SettingsContext";
 import { supabase } from "@/lib/supabase";
@@ -27,12 +27,19 @@ import type { NoteWithRelations, SummaryContent } from "@/types";
 type AuthScreen = "login" | "signup";
 type View = "dashboard" | "subjects" | "subject-detail" | "favourites" | "profile" | "settings" | "note-detail";
 
+interface HistoryEntry {
+  view: View;
+  selectedNote: NoteWithRelations | null;
+  selectedSubjectId: string | null;
+  searchOpen: boolean;
+}
+
 function AppContent() {
   const { session, user, profile, loading, signOut, refreshProfile } = useAuth();
   const { subjects } = useSubjects();
 
   const [authScreen, setAuthScreen] = useState<AuthScreen>("login");
-  const [currentPage, setCurrentPage] = useState<DrawerPage>("home");
+  const [currentPage, setCurrentPage] = useState<DrawerPage | "home">("home");
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
@@ -40,23 +47,85 @@ function AppContent() {
   const [selectedNote, setSelectedNote] = useState<NoteWithRelations | null>(null);
   const [view, setView] = useState<View>("dashboard");
 
+  const historyStack = useRef<HistoryEntry[]>([]);
+  const isNavigatingBack = useRef(false);
+
+  const pushHistory = useCallback(() => {
+    historyStack.current.push({
+      view,
+      selectedNote,
+      selectedSubjectId,
+      searchOpen,
+    });
+  }, [view, selectedNote, selectedSubjectId, searchOpen]);
+
+  const navigateTo = useCallback(
+    (newView: View, note: NoteWithRelations | null = null, subjectId: string | null = null) => {
+      pushHistory();
+      setView(newView);
+      setSelectedNote(note);
+      setSelectedSubjectId(subjectId);
+    },
+    [pushHistory]
+  );
+
+  const goBack = useCallback(() => {
+    const prev = historyStack.current.pop();
+    if (prev) {
+      isNavigatingBack.current = true;
+      setView(prev.view);
+      setSelectedNote(prev.selectedNote);
+      setSelectedSubjectId(prev.selectedSubjectId);
+      setSearchOpen(prev.searchOpen);
+    } else {
+      window.history.back();
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isNavigatingBack.current) {
+      isNavigatingBack.current = false;
+      return;
+    }
+    const handlePopState = () => {
+      const prev = historyStack.current.pop();
+      if (prev) {
+        isNavigatingBack.current = true;
+        setView(prev.view);
+        setSelectedNote(prev.selectedNote);
+        setSelectedSubjectId(prev.selectedSubjectId);
+        setSearchOpen(prev.searchOpen);
+      }
+    };
+    window.addEventListener("popstate", handlePopState);
+    return () => window.removeEventListener("popstate", handlePopState);
+  }, []);
+
   const handleSummaryGenerated = useCallback(
     async (summary: SummaryContent, imagePath: string) => {
-      const { error } = await supabase.from("notes").insert({
-        title: summary.title || "Untitled Note",
-        source_image_url: imagePath,
-        summary_content: summary,
-      });
+      const { data, error } = await supabase
+        .from("notes")
+        .insert({
+          title: summary.title || "Untitled Note",
+          source_image_url: imagePath,
+          summary_content: summary,
+        })
+        .select(`
+          *,
+          subjects ( id, name, color, user_id, created_at ),
+          lessons ( id, name, user_id, subject_id, created_at )
+        `)
+        .single();
 
       if (error) {
         toast("Could not save your note. Please try again.", "error");
       } else {
         toast("Your study note is ready!", "success");
-        setView("dashboard");
-        setCurrentPage("home");
+        const newNote = data as NoteWithRelations;
+        navigateTo("note-detail", newNote, null);
       }
     },
-    []
+    [navigateTo]
   );
 
   const handleToggleFavourite = useCallback(async (noteId: string) => {
@@ -96,31 +165,36 @@ function AppContent() {
       ...prev,
       subject_id: subjectId,
       lesson_id: lessonId,
-      subjects: subject,
-      lessons: lesson,
+      subjects: subject ?? undefined,
+      lessons: (lesson as NoteWithRelations["lessons"]) ?? undefined,
     } : null);
   }, [subjects]);
 
   const handleNavigate = (page: DrawerPage) => {
-    setCurrentPage(page);
     setSelectedSubjectId(null);
     setSelectedNote(null);
-    if (page === "home") setView("dashboard");
-    else if (page === "subjects") setView("subjects");
-    else if (page === "favourites") setView("favourites");
-    else if (page === "profile") setView("profile");
-    else if (page === "settings") setView("settings");
+    if (page === "subjects") navigateTo("subjects");
+    else if (page === "favourites") navigateTo("favourites");
+    else if (page === "profile") navigateTo("profile");
+    else if (page === "settings") navigateTo("settings");
+  };
+
+  const handleLogoClick = () => {
+    historyStack.current = [];
+    setView("dashboard");
+    setSelectedNote(null);
+    setSelectedSubjectId(null);
+    setSearchOpen(false);
+    setCurrentPage("home");
   };
 
   const handleSubjectClick = (subjectId: string) => {
-    setSelectedSubjectId(subjectId);
-    setView("subject-detail");
+    navigateTo("subject-detail", null, subjectId);
     setCurrentPage("subjects");
   };
 
   const handleNoteClick = (note: NoteWithRelations) => {
-    setSelectedNote(note);
-    setView("note-detail");
+    navigateTo("note-detail", note, selectedSubjectId);
   };
 
   if (loading) {
@@ -129,7 +203,7 @@ function AppContent() {
         <div className="animate-bounce-soft mb-4">
           <Logo variant="symbol" symbolClassName="w-16 h-16" />
         </div>
-        <p className="font-heading font-600 text-lg text-charcoal">Notee</p>
+        <p className="font-heading font-600 text-lg text-charcoal dark:text-ivory">Notee</p>
         <p className="text-sm text-charcoal-muted font-body mt-1">Loading your study space...</p>
       </div>
     );
@@ -182,8 +256,7 @@ function AppContent() {
         <NoteDetail
           note={selectedNote}
           onBack={() => {
-            setSelectedNote(null);
-            setView(selectedSubjectId ? "subject-detail" : "dashboard");
+            goBack();
           }}
           onToggleFavourite={handleToggleFavourite}
           onDelete={handleDeleteNote}
@@ -197,7 +270,7 @@ function AppContent() {
 
   return (
     <div className="min-h-screen bg-ivory flex flex-col">
-      <Header onOpenMenu={() => setDrawerOpen(true)} onOpenSearch={() => setSearchOpen(true)} />
+      <Header onOpenMenu={() => setDrawerOpen(true)} onOpenSearch={() => setSearchOpen(true)} onLogoClick={handleLogoClick} />
 
       <main className="flex-1">
         {view === "dashboard" && (
@@ -205,7 +278,7 @@ function AppContent() {
             onNavigate={handleNavigate}
             onSubjectClick={handleSubjectClick}
             onNoteClick={handleNoteClick}
-            onAddSubject={() => { setCurrentPage("subjects"); setView("subjects"); }}
+            onAddSubject={() => navigateTo("subjects")}
           />
         )}
 
@@ -214,7 +287,7 @@ function AppContent() {
         )}
 
         {view === "subject-detail" && (
-          <SubjectsPage onNoteClick={handleNoteClick} onBack={() => setView("dashboard")} />
+          <SubjectsPage onNoteClick={handleNoteClick} onBack={() => goBack()} />
         )}
 
         {view === "favourites" && (
@@ -222,11 +295,11 @@ function AppContent() {
         )}
 
         {view === "profile" && (
-          <ProfilePage onSettings={() => setView("settings")} />
+          <ProfilePage onSettings={() => navigateTo("settings")} />
         )}
 
         {view === "settings" && (
-          <SettingsPage onBack={() => setView("profile")} />
+          <SettingsPage onBack={() => goBack()} />
         )}
       </main>
 
